@@ -1,17 +1,40 @@
-# RuVtubers analyzation
+# Vtubers
 
-Some statistics about ruvtubers community on twitch
+Аналитика русскоязычного сообщества витуберов на Twitch.
 
-## Vtubers criteria
+## Структура
 
-* Face tracking model (Live2D, VRoid, etc)
-* Streaming on Twitch
-* 1000+ followers on Twitch
+- `vtube_analytics.ipynb` — основной ноутбук анализа аудитории;
+- `data/` — списки витуберов и локальный кэш данных (см. `data/README.md`);
+- `Graphics/` — сохранённые интерактивные HTML-графики (см. `Graphics/README.md`).
 
-## Vtubers list
+## Критерии витуберов
 
-Stored in the [vtubers.txt](./data/vtubers.txt) file.
+- Face tracking модель (Live2D, VRoid и т.п.);
+- Стримы на Twitch;
+- 1000+ фолловеров на Twitch (в `loader` используется порог 500 при сборе).
 
-Lines, started with `#` are ignored. 
-Every other line is interpred as vtuber name in the sample. 
-For every line there must be an account with link `https://www.twitch.tv/{line}`
+## Список витуберов
+
+Хранится в [data/vtubers.txt](./data/vtubers.txt). Формат строки:
+
+```text
+<twitch_id> # <login>
+```
+
+Строки, начинающиеся с `#`, и пустые строки игнорируются. Для каждого логина существует аккаунт `https://www.twitch.tv/{login}`. Старые версии списка: `data/vtubers_old.txt` (логины) и `data/vtubers_old2.txt` (`id # login`).
+
+## Что анализируется в ноутбуке
+
+- рост аудитории и графики фолловеров по дням;
+- уникальные фолловеры и активная аудитория;
+- уникальность витуберов (доля фолловеров с 1, 2, 3, 4+ и 12+ локальными подписками);
+- кластеризация витуберов по векторам фолловеров (`DBSCAN`, `HDBSCAN`, `TSNE`);
+- локальные и глобальные подписки зрителей;
+- граф близости витуберов (косинусное расстояние).
+
+## Запуск
+
+Ноутбук импортирует модули из `../util`, поэтому запускать его нужно с сохранением структуры репозитория. Основные зависимости: `numpy`, `pandas`, `matplotlib`, `plotly`, `scikit-learn`, `requests`, `jupyter`.
+
+Данные фолловеров кэшируются в CSV в `data/.temp/followers_<год>_<месяц>_<день>.csv`; в ноутбуке выбор кэша и режим `online` задаются вручную. Каталог `.temp` может занимать десятки гигабайт.
