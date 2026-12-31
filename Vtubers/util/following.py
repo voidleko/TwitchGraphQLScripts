@@ -5,7 +5,7 @@ import time
 from typing import Optional, List
 from dataclasses import dataclass
 from datetime import datetime
-from data import FollowerData
+from data import FollowerData, json_to_follower_data
 from api import API_URL, API_CLIENT_ID
 
 FOLLOWS_REQUEST_BODY = """
@@ -101,7 +101,7 @@ def get_following(streamer: str,
 		
 		try:
 			data = json.loads(response.text)
-			followers_data = data['data']['user']['followers']
+			followers_data = data['data']['user']['follows']
 			for follower_data in followers_data['edges']:
 				cursor = follower_data['cursor']
 				follower = json_to_follower_data(follower_data)
