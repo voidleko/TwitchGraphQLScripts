@@ -7,9 +7,8 @@
 - [Обзор репозитория](#обзор-репозитория)
 - [Структура проекта](#структура-проекта)
 - [Общие сведения о GraphQL API](#общие-сведения-о-graphql-api)
-- [Python-утилиты (`util/`)](#python-утилиты-util)
-- [Ноутбуки аналитики (`Twitch/`, `Vtubers/`, `EyeAnalytics/`, `loader/`)](#ноутбуки-аналитики)
-- [Сервис `loader` (Go)](#сервис-loader-go)
+- [Python-утилиты (`Vtubers/util/`)](#python-утилиты-vtubersutil)
+- [Ноутбуки аналитики (`Twitch/`, `Vtubers/`, `EyeAnalytics/`)](#ноутбуки-аналитики)
 - [Сервис `Eye` (Go)](#сервис-eye-go)
 - [Данные и кэши](#данные-и-кэши)
 - [Требования и окружение](#требования-и-окружение)
@@ -22,10 +21,9 @@
 
 | Компонент | Язык | Назначение |
 | --- | --- | --- |
-| `util/` | Python | Библиотека для запросов к Twitch GraphQL: фолловеры, подписки, данные пользователя |
+| `Vtubers/util/` | Python | Библиотека для запросов к Twitch GraphQL: фолловеры, подписки, данные пользователя |
 | `Twitch/` | Jupyter | Примеры аналитики фолловеров и пользователей |
 | `Vtubers/` | Python/Jupyter | Анализ аудитории русскоязычных витуберов: уникальность, кластеризация, графики |
-| `loader/` | Go + SQLite + Jupyter | Долгоживущий сборщик витуберов и их зрителей (чатеров) |
 | `Eye/` | Go + PostgreSQL + Redis | Сервис периодического сбора стримов и зрителей с сохранением в БД и кэшированием пользователей |
 | `EyeAnalytics/` | Jupyter | Аналитика данных, собранных сервисом `Eye`, и кластеризация стримеров |
 
@@ -37,18 +35,18 @@
 ├── README.md                 # краткое описание (EN)
 ├── RU_README.md              # краткое описание (RU)
 ├── LICENSE
-├── util/                     # Python-клиент Twitch GraphQL
-│   ├── api.py                # URL и Client-ID GraphQL API
-│   ├── data.py               # датаклассы и парсеры ответов
-│   ├── followers.py          # загрузка фолловеров стримера
-│   ├── following.py          # загрузка подписок пользователя
-│   └── userdata.py           # загрузка данных пользователя
 ├── Twitch/                   # ноутбуки по аналитике Twitch
 ├── Vtubers/                  # аналитика витуберов
 │   ├── vtube_analytics.ipynb # основной ноутбук анализа
 │   ├── data/                 # списки витуберов и кэш данных
-│   └── Graphics/             # сохранённые HTML-графики
-├── loader/                   # Go-сервис сбора стримов/зрителей (SQLite)
+│   ├── Graphics/             # сохранённые HTML-графики
+│   └── util/                 # Python-клиент Twitch GraphQL
+│       ├── api.py            # URL и Client-ID GraphQL API
+│       ├── data.py           # датаклассы и парсеры ответов
+│       ├── followers.py      # загрузка фолловеров стримера
+│       ├── following.py      # загрузка подписок пользователя
+│       └── userdata.py       # загрузка данных пользователя
+├── EyeAnalytics/             # аналитика данных сервиса Eye
 └── Eye/                      # Go-сервис сбора стримов/зрителей (PostgreSQL + Redis)
     ├── database/             # подключение и сохранение в PostgreSQL/Redis
     ├── loader/               # HTTP-клиент GraphQL с ретраями
@@ -66,13 +64,13 @@
 - URL: `https://gql.twitch.tv/gql`
 - `Client-ID`: `kd1unb4b3q4t58fwlpcbzcbnm76a8fp`
 - Метод: `POST`, тело — JSON с полями `query` и `variables`
-- Заголовок `Content-Type: text/plain;charset=UTF-8` (в Go-сервисах) или обычный JSON-запрос через `requests` в Python
+- Заголовок `Content-Type: text/plain;charset=UTF-8` (в Go-сервисе `Eye`) или обычный JSON-запрос через `requests` в Python
 
-API не является официальным публичным API Twitch, поэтому запросы могут ограничиваться (rate limit, блокировка chatters API) и менять формат ответа. В сервисах предусмотрены повторные попытки и обработка ошибок GraphQL (`errors`).
+API не является официальным публичным API Twitch, поэтому запросы могут ограничиваться (rate limit, блокировка chatters API) и менять формат ответа. В сервисе `Eye` предусмотрены повторные попытки и обработка ошибок GraphQL (`errors`).
 
-## Python-утилиты (`util/`)
+## Python-утилиты (`Vtubers/util/`)
 
-Каталог `util/` содержит переиспользуемые модули. Запускать скрипты нужно из каталога `util/` (или добавив его в `sys.path`), поскольку импорты внутри модулей абсолютные (`from data import ...`, `from api import ...`).
+Каталог `Vtubers/util/` содержит модули для работы с Twitch GraphQL. Запускать скрипты нужно из каталога `Vtubers/util/` (или добавив его в `sys.path`), поскольку импорты внутри модулей абсолютные (`from data import ...`, `from api import ...`). Ноутбук `Vtubers/vtube_analytics.ipynb` импортирует их как пакет `util.*`, поэтому запускаться он должен из каталога `Vtubers/`.
 
 ### `api.py`
 
@@ -97,7 +95,7 @@ API_CLIENT_ID = "kd1unb4b3q4t58fwlpcbzcbnm76a8fp"
 Загружает всех фолловеров стримера постранично (курсор `after`, по 100 записей на страницу).
 
 ```bash
-cd util
+cd Vtubers/util
 python3 followers.py <streamer>
 ```
 
@@ -120,7 +118,7 @@ followers = get_followers("xkamysh", log=True)  # параметры: log, repea
 Загружает список подписок пользователя (на кого подписан пользователь) аналогично `followers.py`.
 
 ```bash
-cd util
+cd Vtubers/util
 python3 following.py <user>
 ```
 
@@ -134,7 +132,7 @@ python3 following.py <user>
 - `get_userdata_by_login(login: str, log: bool = False) -> Optional[UserData]`.
 
 ```bash
-cd util
+cd Vtubers/util
 python3 userdata.py <login>
 ```
 
@@ -144,7 +142,7 @@ python3 userdata.py <login>
 
 ### `Twitch/`
 
-- `followers_analytics.ipynb` — пример построения гистограммы дат подписок стримера (использует `util/followers.py`; для импорта нужно добавить `../util` в `sys.path`);
+- `followers_analytics.ipynb` — пример построения гистограммы дат подписок стримера (использует `followers.py` из `Vtubers/util/`; для импорта нужно добавить путь к `Vtubers/util` в `sys.path`);
 - `userdata.ipynb` — исследование пользователей Twitch: бинарный поиск диапазона существующих ID аккаунтов, анализ подписок.
 
 ### `Vtubers/`
@@ -159,70 +157,11 @@ python3 userdata.py <login>
 - загрузка метаданных сообщений/видео в `data/.temp/message`, `data/.temp/video`, `data/.temp/videos`;
 - сохранение интерактивных графиков в `Vtubers/Graphics/`.
 
+Ноутбук импортирует `util` как локальный пакет (`from util.followers import ...`), поэтому запускать его нужно из каталога `Vtubers/`.
+
 ### `EyeAnalytics/`
 
 `main.ipynb` подключается к PostgreSQL с данными сервиса `Eye`, выгружает таблицы `parse_data`, `stream_parse`, `viewer_parse`, строит векторы стримеров по зрителям и кластеризует стримеров (`TSNE`, `HDBSCAN`/`DBSCAN`). SQL-примеры запросов приведены в первых ячейках ноутбука. Файлы `dumpfile-*` — дампы/выгрузки (игнорируются `.gitignore`).
-
-### `loader/main.ipynb`
-
-Интерактивные примеры GraphQL-запросов, которые легли в основу Go-сервиса `loader`: загрузка витуберов и их фолловеров, зрителей стрима, данных пользователя.
-
-## Сервис `loader` (Go)
-
-Расположен в `loader/`. Это монолитный Go-сервис (`package main`) с бесконечным циклом сбора:
-
-1. Создаёт/проверяет SQLite-базу `./database.db` (таблицы `users` и `viewers`).
-2. Загружает активные стримы с тегом `Vtuber`, языком `RU`, сортировкой `RECENT` (постранично по 30).
-3. Добавляет в таблицу `users` стримеров с числом фолловеров больше `MinFollowers = 500`.
-4. Для каждого такого стрима загружает зрителей (чатеров) и дописывает их в таблицу `viewers`.
-5. Повторяет цикл каждые `SleepWait = 5` минут.
-
-### Схема SQLite
-
-```sql
-CREATE TABLE IF NOT EXISTS users (
-    id VARCHAR(20) NOT NULL PRIMARY KEY,
-    viewersCount INTEGER NOT NULL,
-    login VARCHAR(20) NOT NULL,
-    followersCount INTEGER NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS viewers (
-    login VARCHAR(20) NOT NULL,
-    streamerId VARCHAR(20) NOT NULL,
-    time VARCHAR(20) NOT NULL
-);
-```
-
-### Файлы
-
-- `loader.go` — точка входа `main()`, цикл сбора, запись стримеров и зрителей;
-- `gql.go` — тексты GraphQL-запросов;
-- `data.go` — структуры ответов API;
-- `database.go` — инициализация SQLite;
-- `vtubers_page.go` — постраничная загрузка стримов и фильтрация по фолловерам;
-- `stream_viewers.go` — загрузка и накопление списка зрителей стрима;
-- `util.go` — HTTP-клиент с ретраями (`MaxRetries = 5`, `RetryWait = 3s`);
-- `data.txt` — сохранённая таблица/выгрузка (не используется кодом напрямую);
-- `main.ipynb` — исследовательские запросы;
-- `Dockerfile`, `docker-compose.yml` — контейнеризация с монтированием `database.db`.
-
-### Запуск
-
-Локально (нужен CGO из-за `go-sqlite3`):
-
-```bash
-cd loader
-go mod download
-CGO_ENABLED=1 go run .
-```
-
-Через Docker:
-
-```bash
-cd loader
-docker compose up --build -d
-```
 
 ## Сервис `Eye` (Go)
 
@@ -290,30 +229,29 @@ go build -o app .
 - `Vtubers/data/vtubers_old.txt`, `vtubers_old2.txt` — предыдущие версии списков (в old — логины, в old2 — `id # login`);
 - `Vtubers/data/.temp/` — большой локальный кэш (CSV фолловеров, JSON сообщений/видео); как правило, не коммитится полностью и занимает десятки гигабайт;
 - `Vtubers/Graphics/` — сохранённые HTML-графики;
-- `loader/database.db` — SQLite-база сервиса `loader` (большая, игнорируется git);
 - `EyeAnalytics/dumpfile-*` — дампы данных (игнорируются git).
 
 ## Требования и окружение
 
 - Python 3.10+ (используются `dataclasses`, `typing`, `Optional`, f-строки; в виртуальном окружении проекта — Python 3.14);
 - Python-пакеты для ноутбуков: `requests`, `numpy`, `pandas`, `matplotlib`, `plotly`, `scikit-learn`, `psycopg2`, `ipykernel`;
-- Go 1.25.5 (см. `go.mod` в `loader/` и `Eye/`);
-- для `loader`: SQLite (драйвер `github.com/mattn/go-sqlite3`, требуется CGO и компилятор C);
-- для `Eye`: PostgreSQL 17 и Redis (или Docker Compose);
-- Docker и Docker Compose — опционально для запуска Go-сервисов.
+- Go 1.25.5 (см. `Eye/go.mod`);
+- PostgreSQL 17 и Redis для сервиса `Eye` (или Docker Compose);
+- Docker и Docker Compose — опционально для запуска `Eye`.
 
 ## Известные особенности
 
-- Оба Go-сервиса используют неофициальный GraphQL API Twitch с захардкоженным публичным `Client-ID`; возможны ограничения и блокировки.
+- Сервис использует неофициальный GraphQL API Twitch с захардкоженным публичным `Client-ID`; возможны ограничения и блокировки.
 - В `Eye/main.go` для сохранения пользователей используется `database.UserData`, а `CacheUserData` в текущем коде не вызывается — кэш Redis читается в `ReadUserData`; при отсутствии записи данные загружаются заново.
 - В `Eye/users/loader.go` объявлен `package streams` (при импорте в `main.go` используется алиас `users`); это не мешает сборке, но имя пакета отличается от имени каталога.
 - В `Eye/database_data.go` и `Eye/data.go` есть дублирующиеся структуры; фактически используются структуры из соответствующих подпакетов и `data.go`.
-- В `util/following.py` запрос формирует поле `follows`, но разбор ответа обращается к `data['data']['user']['followers']`; при использовании стоит проверить/исправить ключ на `follows`.
+- В `Vtubers/util/following.py` запрос формирует поле `follows`, но разбор ответа обращается к `data['data']['user']['followers']`; при использовании стоит проверить/исправить ключ на `follows`.
+- В ноутбуках `Twitch/*.ipynb` импорт утилит ещё использует путь `../util/`, тогда как каталог `util` перенесён в `Vtubers/util/` — при запуске нужно скорректировать `sys.path` или обновить импорты.
 - Ноутбуки содержат исследовательский код с закомментированными путями и ручными настройками (имена стримеров, даты, пороги кластеризации); перед запуском их нужно адаптировать под свои данные.
-- Большие каталоги данных (`.venv/`, `Vtubers/data/.temp/`, `loader/.venv/`) не являются частью исходного кода и не должны документироваться/коммититься.
+- Большие каталоги данных (`.venv/`, `Vtubers/data/.temp/`) не являются частью исходного кода и не должны документироваться/коммититься.
 
 ## Дополнительная документация
 
 - [README.md](./README.md) — краткое описание на английском;
 - [RU_README.md](./RU_README.md) — краткое описание на русском;
-- README в подпапках: `Eye/README.md`, `EyeAnalytics/README.md`, `loader/README.md`, `Twitch/README.md`, `util/README.md`, `Vtubers/README.md`, `Vtubers/data/README.md`, `Vtubers/Graphics/README.md`.
+- README в подпапках: `Eye/README.md`, `EyeAnalytics/README.md`, `Twitch/README.md`, `Vtubers/README.md`, `Vtubers/data/README.md`, `Vtubers/Graphics/README.md`, `Vtubers/util/README.md`.

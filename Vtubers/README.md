@@ -6,13 +6,14 @@
 
 - `vtube_analytics.ipynb` — основной ноутбук анализа аудитории;
 - `data/` — списки витуберов и локальный кэш данных (см. `data/README.md`);
-- `Graphics/` — сохранённые интерактивные HTML-графики (см. `Graphics/README.md`).
+- `Graphics/` — сохранённые интерактивные HTML-графики (см. `Graphics/README.md`);
+- `util/` — Python-клиент Twitch GraphQL: фолловеры, подписки, данные пользователя (см. `util/README.md`).
 
 ## Критерии витуберов
 
 - Face tracking модель (Live2D, VRoid и т.п.);
 - Стримы на Twitch;
-- 1000+ фолловеров на Twitch (в `loader` используется порог 500 при сборе).
+- 1000+ фолловеров на Twitch.
 
 ## Список витуберов
 
@@ -35,6 +36,6 @@
 
 ## Запуск
 
-Ноутбук импортирует модули из `../util`, поэтому запускать его нужно с сохранением структуры репозитория. Основные зависимости: `numpy`, `pandas`, `matplotlib`, `plotly`, `scikit-learn`, `requests`, `jupyter`.
+Ноутбук импортирует локальный пакет `util` (`from util.followers import ...`), поэтому запускать его нужно из каталога `Vtubers/`. Основные зависимости: `numpy`, `pandas`, `matplotlib`, `plotly`, `scikit-learn`, `requests`, `jupyter`.
 
 Данные фолловеров кэшируются в CSV в `data/.temp/followers_<год>_<месяц>_<день>.csv`; в ноутбуке выбор кэша и режим `online` задаются вручную. Каталог `.temp` может занимать десятки гигабайт.

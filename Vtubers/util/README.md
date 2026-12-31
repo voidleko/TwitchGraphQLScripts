@@ -1,6 +1,6 @@
 # util
 
-Python-модули для работы с внутренним GraphQL API Twitch (`https://gql.twitch.tv/gql`).
+Python-модули для работы с внутренним GraphQL API Twitch (`https://gql.twitch.tv/gql`). Расположены внутри `Vtubers/`, так как изначально использовались для аналитики витуберов, но подходят и для других задач.
 
 ## Состав
 
@@ -14,21 +14,28 @@ Python-модули для работы с внутренним GraphQL API Twit
 
 ## Использование
 
-Запускать скрипты из каталога `util/` (внутри используются абсолютные импорты `from data import ...`):
+Запускать скрипты из каталога `Vtubers/util/` (внутри используются абсолютные импорты `from data import ...`):
 
 ```bash
-cd util
+cd Vtubers/util
 
 python3 followers.py <streamer>   # все фолловеры стримера
 python3 following.py <user>       # все подписки пользователя
 python3 userdata.py <login>       # данные пользователя
 ```
 
-Или из Python-кода, добавив `util` в `sys.path`:
+Из ноутбука `Vtubers/vtube_analytics.ipynb` модули импортируются как пакет `util.*` при запуске из каталога `Vtubers/`:
+
+```python
+from util.followers import get_followers
+from util.userdata import get_userdata_by_login
+```
+
+Или из произвольного Python-кода, добавив `Vtubers/util` в `sys.path`:
 
 ```python
 import sys
-sys.path.insert(1, "./util")
+sys.path.insert(1, "./Vtubers/util")
 
 from followers import get_followers
 from following import get_following
